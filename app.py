@@ -18,7 +18,18 @@ st.write(
     "brand logos using artificial intelligence."
 )
 
+MODEL_PATH = import gdown
+
 MODEL_PATH = "best.pt"
+
+if not os.path.exists(MODEL_PATH):
+    file_id = "1zAdvELO5FSWeigrSei2COWfiCDXy_OKI"
+
+    gdown.download(
+        id=file_id,
+        output=MODEL_PATH,
+        quiet=False
+    )
 
 @st.cache_resource
 def load_model():
