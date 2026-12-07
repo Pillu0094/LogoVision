@@ -1,8 +1,9 @@
 
+import os
 import streamlit as st
+import gdown
 from ultralytics import YOLO
 from PIL import Image
-import os
 
 st.set_page_config(
     page_title="LogoVision AI",
@@ -14,32 +15,36 @@ st.title("🔍 LogoVision")
 st.subheader("AI-Powered Brand Logo Detection System")
 
 st.write(
-    "Upload an image or capture a photo to identify "
-    "brand logos using artificial intelligence."
+    "Upload an image or capture a photo "
+    "to identify brand logos using AI."
 )
 
-MODEL_PATH = import gdown
-
 MODEL_PATH = "best.pt"
-
-if not os.path.exists(MODEL_PATH):
-    file_id = "1zAdvELO5FSWeigrSei2COWfiCDXy_OKI"
-
-    gdown.download(
-        id=file_id,
-        output=MODEL_PATH,
-        quiet=False
-    )
+DRIVE_FILE_ID = "1zAdvELO5FSWeigrSei2COWfiCDXy_OKI"
 
 @st.cache_resource
 def load_model():
+    if not os.path.exists(MODEL_PATH):
+        with st.spinner("Downloading LogoVision AI model..."):
+            result = gdown.download(
+                id=DRIVE_FILE_ID,
+                output=MODEL_PATH,
+                quiet=False
+            )
+
+        if not result or not os.path.exists(MODEL_PATH):
+            raise RuntimeError(
+                "Model download failed. Check Google Drive sharing."
+            )
+
     return YOLO(MODEL_PATH)
 
-if not os.path.exists(MODEL_PATH):
-    st.error("AI model not found. Please add best.pt to the project.")
+try:
+    model = load_model()
+    st.success("LogoVision AI model loaded successfully!")
+except Exception as e:
+    st.error(f"Model loading error: {e}")
     st.stop()
-
-model = load_model()
 
 option = st.radio(
     "Choose detection method",
@@ -60,11 +65,18 @@ else:
 if uploaded_image is not None:
     image = Image.open(uploaded_image).convert("RGB")
 
-    st.image(image, caption="Original Image", use_container_width=True)
+    st.image(
+        image,
+        caption="Original Image",
+        use_container_width=True
+    )
 
     if st.button("Detect Logos", type="primary"):
         with st.spinner("AI is detecting logos..."):
-            results = model.predict(image, conf=0.25)
+            results = model.predict(
+                source=image,
+                conf=0.25
+            )
 
             result_image = results[0].plot()
 
@@ -82,11 +94,10 @@ if uploaded_image is not None:
                 for box in results[0].boxes:
                     class_id = int(box.cls[0])
                     confidence = float(box.conf[0])
-
                     brand = model.names[class_id]
 
                     st.write(
-                        f"**{brand}** — "
+                        f"**{brand}** - "
                         f"Confidence: {confidence * 100:.2f}%"
                     )
             else:
@@ -94,4 +105,3 @@ if uploaded_image is not None:
 
 st.divider()
 st.caption("LogoVision | AI Mini Project | YOLO11")
-              
